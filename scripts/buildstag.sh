@@ -74,7 +74,13 @@ if [[ -z "$RESUME" ]]; then
     fi
     echo $PKG | tr ' ' '\n' > today.lst
     echo "Start to ordering..."
-    PKG=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 `echo $PKG` | tr ' ' ',')
+    ./compare86.py -d ghc-libs > haskell_all.lst
+    sed -i -e '/^ghc$/d' -e '/^ghc-libs$/d' haskell_all.lst
+    grep -Fxf haskell_all.lst today.lst > haskell.lst
+    grep -Fvxf haskell_all.lst today.lst > nonhaskell.lst
+    NONHASKELL=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 `cat nonhaskell.lst` | tr ' ' ',')
+    HASKELL=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 -H `cat haskell.lst` | tr ' ' ',')
+    PKG="${NONHASKELL}${NONHASKELL:+${HASKELL:+,}}${HASKELL}"
     if [[ ! -z "$SAVE" ]]; then
         echo $PKG
         exit 1

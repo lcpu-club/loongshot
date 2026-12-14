@@ -137,3 +137,51 @@ def test_plain_run_passes_no_switch(tmp_path):
     for arg in ("-staging", "--stag", "-testing", "--test"):
         assert arg not in args
     assert [a for a in dbcmd_args(tmp_path) if "--add" in a][0][-1] == "1"
+
+
+def test_haskell_split_and_two_step_ordering(tmp_path):
+    env = sandbox(tmp_path)
+
+    compare = tmp_path / "compare86.py"
+    compare.write_text("""#!/bin/sh
+if [ \"$1\" = \"-d\" ]; then
+    printf '%s\\n' ghc-libs ghc haskell-a haskell-b
+    exit 0
+fi
+for a in \"$@\"; do
+    [[ $a == \"-BEC\" ]] && printf '%s\\n' ghc haskell-a nonhaskell-b haskell-b && exit 0
+done
+exit 0
+""")
+
+    genrebuild = tmp_path / "genrebuild"
+    genrebuild.write_text("""#!/bin/bash
+echo \"genrebuild $*\" >> \"$(dirname \"$0\")/calls.log\"
+if [[ \" $* \" == *\" -H \"* ]]; then
+    echo haskell-sorted-a haskell-sorted-b
+else
+    echo nonhaskell-sorted-a ghc
+fi
+""")
+
+    proc = run_buildstag(tmp_path, env, [])
+    assert proc.returncode == 0, proc.stderr
+
+    assert (tmp_path / "haskell_all.lst").read_text().split() == ["haskell-a", "haskell-b"]
+    assert (tmp_path / "haskell.lst").read_text().split() == ["haskell-a", "haskell-b"]
+    # ghc is explicitly treated as a non-haskell package.
+    assert (tmp_path / "nonhaskell.lst").read_text().split() == ["ghc", "nonhaskell-b"]
+
+    calls = [line.split() for line in (tmp_path / "calls.log").read_text().splitlines()
+             if line.startswith("genrebuild ")]
+    assert len(calls) == 2
+    nonhaskell_call, haskell_call = calls
+    assert "-H" not in nonhaskell_call
+    assert {"ghc", "nonhaskell-b"} <= set(nonhaskell_call)
+    assert "haskell-a" not in nonhaskell_call
+    assert "-H" in haskell_call
+    assert {"haskell-a", "haskell-b"} <= set(haskell_call)
+    assert "ghc" not in haskell_call
+
+    assert [a for a in dbcmd_args(tmp_path) if "--add" in a][0][2] == \
+        "nonhaskell-sorted-a,ghc,haskell-sorted-a,haskell-sorted-b"
