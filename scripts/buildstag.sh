@@ -94,6 +94,17 @@ if [[ -z "$RESUME" ]]; then
     if [[ $? -ne 0 ]]; then
         exit 1
     fi
+    # Entries listed in remove_list.lst were added above and are removed from
+    # the queue again, e.g. cycle-breaking "pkg:nocheck" tasks.
+    if [[ -f remove_list.lst ]]; then
+        while IFS= read -r drop || [[ -n "$drop" ]]; do
+            drop=${drop%%#*}
+            [[ -z "$drop" ]] && continue
+            if [[ ",$PKG," == *",$drop,"* ]]; then
+                ./dbcmd.py task --remove "$drop" $REPOSWITCH --list $BUILDLIST
+            fi
+        done < remove_list.lst
+    fi
 fi
 
 ./buildbot.sh $REPOSWITCH --builder $BUILDER:$BUILDDIR --nostop -- --skippgpcheck

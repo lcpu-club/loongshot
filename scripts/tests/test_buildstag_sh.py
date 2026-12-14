@@ -185,3 +185,38 @@ fi
 
     assert [a for a in dbcmd_args(tmp_path) if "--add" in a][0][2] == \
         "nonhaskell-sorted-a,ghc,haskell-sorted-a,haskell-sorted-b"
+
+
+def test_remove_list_removes_matching_task(tmp_path):
+    env = sandbox(tmp_path)
+
+    compare = tmp_path / "compare86.py"
+    compare.write_text("""#!/bin/sh
+if [ \"$1\" = \"-d\" ]; then
+    printf '%s\\n' ghc-libs
+    exit 0
+fi
+for a in \"$@\"; do
+    [[ $a == \"-BEC\" ]] && printf '%s\\n' deepin-anything-arch && exit 0
+done
+exit 0
+""")
+
+    genrebuild = tmp_path / "genrebuild"
+    genrebuild.write_text("""#!/bin/bash
+if [[ \" $* \" == *\" -H \"* ]]; then
+    exit 0
+fi
+echo deepin-anything-arch:nocheck deepin-anything deepin-anything-arch
+""")
+
+    (tmp_path / "remove_list.lst").write_text("# cycle breaker\ndeepin-anything-arch:nocheck\n")
+
+    proc = run_buildstag(tmp_path, env, [])
+    assert proc.returncode == 0, proc.stderr
+
+    added = [a for a in dbcmd_args(tmp_path) if "--add" in a][0][2]
+    assert "deepin-anything-arch:nocheck" in added
+    removed = [a for a in dbcmd_args(tmp_path) if "--remove" in a]
+    assert len(removed) == 1
+    assert removed[0][2] == "deepin-anything-arch:nocheck"
