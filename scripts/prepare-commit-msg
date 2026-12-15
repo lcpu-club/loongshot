@@ -6,31 +6,25 @@ if grep -qvE '^[[:space:]]*(#|$)' "$1"; then
     exit 0
 fi
 
-# Get the git diff
-changes=$(git diff --cached --numstat)
+# Get the list of staged files and how each one changed
+changes=$(git diff --cached --name-status --no-renames)
 
 # Initialize counters
 additions=0
 deletions=0
 modifications=0
+dir=""
 
-# Parse the diff stats
-while read -r added deleted file; do
-    if [ "$added" != "-" ] && [ "$deleted" != "-" ]; then
-        if [[ "$file" == */* ]]; then
-            if [ "$deleted" -eq 0 ]; then
-                # Pure addition
-                ((additions++))
-            elif [ "$added" -eq 0 ]; then
-                # Pure deletion
-                ((deletions++))
-            else
-                # Modification (both added and deleted lines)
-                ((modifications++))
-            fi
-        fi
-    fi
+# Parse the change list: what matters is whether a package's patch files
+# (loong.patch above all) are added, removed or changed.
+while read -r status file; do
+    [[ "$file" == */* ]] || continue
     dir=$(dirname "$file")
+    case "$status" in
+        A) ((additions++)) ;;
+        D) ((deletions++)) ;;
+        *) ((modifications++)) ;;
+    esac
 done <<< "$changes"
 
 # Determine the predominant change type
