@@ -115,4 +115,12 @@ if (( ${#REMOVED[@]} )); then
     printf '  %s\n' "${REMOVED[@]}"
 fi
 
-git diff | tail -n +3 > $LOONGREPO/$PKG/loong.patch
+# No changes means no patch: don't leave an empty loong.patch behind.
+if git diff --quiet; then
+    rm -f -- "$LOONGREPO/$PKG/loong.patch"
+else
+    git diff | tail -n +3 > "$LOONGREPO/$PKG/loong.patch"
+fi
+
+# Drop $LOONGREPO/$PKG if nothing ended up in it.
+rmdir -- "$LOONGREPO/$PKG" 2>/dev/null || true
