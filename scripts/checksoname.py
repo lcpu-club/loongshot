@@ -38,7 +38,7 @@ def download_file(source, dest):
 
 def extract_lib_name_and_version(lib_line):
     """Extract library name and version from the given line."""
-    match = re.match(r'^(.*/)?(lib[a-zA-Z0-9_-]+)\.so((\.\d+)+)$', lib_line)
+    match = re.match(r'^(.*/)?(lib[a-zA-Z0-9_-]+)\.so((\.[A-Za-z0-9_]+)+)$', lib_line)
     if match:
         lib_name = match.group(2)  # Capture full library name with version
         version = match.group(3)  # Capture version segments
