@@ -79,7 +79,7 @@ if [[ -z "$RESUME" ]]; then
     grep -Fxf haskell_all.lst today.lst > haskell.lst
     grep -Fvxf haskell_all.lst today.lst > nonhaskell.lst
     NONHASKELL=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 `cat nonhaskell.lst` | tr ' ' ',')
-    HASKELL=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 -H `cat haskell.lst` | tr ' ' ',')
+    HASKELL=$(timeout 50 ./genrebuild --dbpath ~/.cache/compare86/x86 `cat haskell.lst` | tr ' ' ',')
     PKG="${NONHASKELL}${NONHASKELL:+${HASKELL:+,}}${HASKELL}"
     if [[ ! -z "$SAVE" ]]; then
         echo $PKG
