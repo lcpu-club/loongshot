@@ -3,7 +3,7 @@
     <!-- Title -->
     <div class="upper-layer">
       <div class="header-content">
-        <img src="/logo.png" class="logo" alt="LoongArch Logo" />
+        <img :src="logoUrl" class="logo" alt="LoongArch Logo" />
         <h1>Arch Linux for Loong64</h1>
         <p class="subtitle">
           This is a port of
@@ -58,6 +58,7 @@
 <script setup>
 import { Document, Collection, Tools, Download } from "@element-plus/icons-vue";
 import Stat from "./Stat.vue";
+import logoUrl from "@/assets/logo.png";
 import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 import axios from "axios";
